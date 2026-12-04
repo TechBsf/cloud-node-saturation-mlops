@@ -3,10 +3,8 @@ title: Cloud Node Saturation Risk Demo
 emoji: 📈
 colorFrom: blue
 colorTo: green
-sdk: gradio
-sdk_version: 5.50.0
-python_version: "3.10"
-app_file: app.py
+sdk: static
+app_file: index.html
 pinned: false
 license: mit
 models:
@@ -21,10 +19,11 @@ tags:
 
 # Cloud Node Saturation Risk Demo
 
-Enter cloud-node telemetry to get a saturation-risk score. The app downloads the
-published model (`model/model.skops`) from the
-[model repository](https://huggingface.co/TechBsf/cloud-node-saturation-mlops)
-at start-up, so the demo always uses the same model as the Hub artifact.
+Enter cloud-node telemetry to get a saturation-risk score, a risk level and
+each feature's contribution. The page runs in the browser from `model.json`,
+which the GitHub sync workflow exports from the published
+[model](https://huggingface.co/TechBsf/cloud-node-saturation-mlops) on every
+release, so the demo always matches the Hub artifact.
 
 The score is clipped to `[0, 1]`; it is not a calibrated probability. The model
 was trained on synthetic data, so this demo is for exploration, not real

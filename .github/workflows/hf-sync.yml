@@ -72,6 +72,6 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          python -m pip install "huggingface_hub>=0.26"
+          python -m pip install . "huggingface_hub>=0.26"
           python scripts/sync_to_hf.py \
             --message "Sync from GitHub ${GITHUB_REPOSITORY}@${{ github.event.workflow_run.head_sha || github.sha }}"

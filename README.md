@@ -105,7 +105,7 @@ flowchart LR
         PR["Push / Pull Request"] --> DEPS["Install pinned\ndependencies"]
         DEPS --> QUALITY["Ruff + mypy\nquality gates"]
         QUALITY --> TRAIN["Train & evaluate\nmodel"]
-        TRAIN --> TEST["Pytest suite\n36 tests"]
+        TRAIN --> TEST["Pytest suite\n38 tests"]
         TEST --> GATE{"All checks\npassed?"}
     end
 
@@ -201,7 +201,7 @@ XGBoost does not improve cross-validation RMSE by at least `1%`, so the
 promotion gate rejects it and deployable artifacts contain
 `LinearRegression`.
 
-The complete pytest suite has 36 passing tests.
+The complete pytest suite has 38 passing tests.
 
 The machine-readable outcome is stored in
 [`model/model_metadata.json`](model/model_metadata.json).
@@ -255,8 +255,10 @@ and [Artifact Registry pricing](https://cloud.google.com/artifact-registry/prici
 
 Try the trained model in the [public Hugging Face demo](https://huggingface.co/spaces/TechBsf/cloud-node-saturation-mlops-demo).
 Enter the six telemetry values to get a saturation-risk score, a risk level and
-each feature's contribution. The Gradio app downloads `model/model.skops` from
-the model repository at start-up, so it always serves the published model. The
+each feature's contribution. The static page computes the score in the browser
+from `model.json`, which the sync workflow exports from the published
+`model.joblib`, so the demo always matches the Hub artifact (and needs no Space
+compute quota). The
 model files and full FastAPI source remain available in the [Hugging Face model repository](https://huggingface.co/TechBsf/cloud-node-saturation-mlops).
 
 ---
@@ -265,7 +267,7 @@ model files and full FastAPI source remain available in the [Hugging Face model 
 
 ```text
 .github/workflows/       CI and gated AWS ECS deployment workflow
-hf_space/                Gradio demo Space (loads the model from the Hub)
+hf_space/                Static demo Space (model.json is generated at sync time)
 hf_dataset/              Hugging Face dataset card
 hf_model_card.md         Hugging Face model card source (README of the model repo)
 .gcloudignore            Cloud Run source upload exclusions
@@ -374,7 +376,7 @@ deployment is blocked by the target account's organization SCP.
 
 The `Sync to Hugging Face` workflow runs after CI succeeds on `main`. It
 downloads the CI model artifact and publishes the dataset repository, the model
-repository (with `hf_model_card.md` as its README) and the Gradio demo Space through
+repository (with `hf_model_card.md` as its README) and the static demo Space through
 `scripts/sync_to_hf.py`. It requires a `HF_TOKEN` repository secret with write
 access and is skipped when the secret is missing. Preview the upload locally
 with `python scripts/sync_to_hf.py --dry-run`.

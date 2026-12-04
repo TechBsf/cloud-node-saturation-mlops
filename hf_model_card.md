@@ -118,8 +118,9 @@ be interpreted as evidence of real-world performance.
 - Use the [Cloud Run Swagger UI](https://node-saturation-api-fp6clzw5ga-od.a.run.app/docs)
   to send a request to the live FastAPI service.
 - The [Hugging Face Space](https://huggingface.co/spaces/TechBsf/cloud-node-saturation-mlops-demo)
-  is a Gradio app that loads `model/model.skops` from this repository and
-  shows each feature's contribution; it does not call the Cloud Run API.
+  computes the score in the browser from parameters exported from this
+  repository's `model.joblib`, and shows each feature's contribution; it does
+  not call the Cloud Run API.
 
 The API also exposes `/metrics` and `/drift`. These demo diagnostics are
 process-local and reset when the Cloud Run instance stops or restarts.

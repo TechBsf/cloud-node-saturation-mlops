@@ -4,7 +4,8 @@ The GitHub repository stays the source of truth:
 - the model repo receives the source tree, the dataset, the trained artifact and
   ``hf_model_card.md`` as its ``README.md``;
 - the dataset repo receives ``data/compute_capacity.csv`` and ``hf_dataset/README.md``;
-- the Space receives the content of ``hf_space/`` (a Gradio app that loads the model).
+- the Space receives ``hf_space/`` plus ``model.json``, the linear model's parameters
+  exported from ``model/model.joblib`` (a static page needs no compute quota).
 
 Usage:
     HF_TOKEN=... python scripts/sync_to_hf.py            # upload
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import json
 import os
 import sys
 from pathlib import Path
@@ -29,7 +31,8 @@ DATASET_FILES = {
     "compute_capacity.csv": "data/compute_capacity.csv",
 }
 # Paths that used to exist in the model repo and must be removed from it.
-STALE_MODEL_PATHS = ["hf_space_static/"]
+STALE_MODEL_PATHS = ["hf_space_static/", ".gitignore"]
+STALE_SPACE_FILES = ["app.py", "requirements.txt"]
 REQUIRED_MODEL_FILES = (
     "model/model.joblib",
     "model/model.skops",
@@ -56,6 +59,7 @@ MODEL_IGNORE = [
     "build/*",
     "dist/*",
     ".env",
+    ".gitignore",  # the Hub applies it on upload and would drop model/*.joblib|skops
     "README.md",  # replaced by hf_model_card.md
     "hf_model_card.md",
 ]
@@ -74,6 +78,25 @@ def model_files() -> list[str]:
             if not _is_ignored(relative):
                 files.append(relative)
     return sorted(files)
+
+
+def export_space_model() -> dict[str, object]:
+    """Parameters the static Space needs to reproduce the published model in the browser."""
+    import joblib
+
+    metadata = json.loads((ROOT / "model/model_metadata.json").read_text(encoding="utf-8"))
+    model = joblib.load(ROOT / "model/model.joblib")
+    exported: dict[str, object] = {
+        "model_type": type(model).__name__,
+        "features": metadata["features"],
+        "test_metrics": metadata["test_metrics"],
+        "source": "TechBsf/cloud-node-saturation-mlops model/model.joblib",
+    }
+    coef = getattr(model, "coef_", None)
+    if coef is not None:
+        exported["coefficients"] = [float(c) for c in coef]
+        exported["intercept"] = float(model.intercept_)
+    return exported
 
 
 def main() -> int:
@@ -104,6 +127,8 @@ def main() -> int:
             for path in sorted((ROOT / SPACE_DIR).rglob("*")):
                 if path.is_file():
                     print(f"[dry-run] {args.space_repo}: {path.name}")
+            model_type = export_space_model()["model_type"]
+            print(f"[dry-run] {args.space_repo}: model.json <- {model_type}")
         return 0
 
     token = os.getenv("HF_TOKEN")
@@ -149,13 +174,30 @@ def main() -> int:
     print(f"Model repo updated: {commit.commit_url}")
 
     if not args.skip_space:
-        space_commit = api.upload_folder(
+        space_files = [p for p in sorted((ROOT / SPACE_DIR).rglob("*")) if p.is_file()]
+        existing_space = set(api.list_repo_files(args.space_repo, repo_type="space"))
+        space_ops: list[CommitOperationAdd | CommitOperationDelete] = [
+            CommitOperationDelete(path_in_repo=name)
+            for name in STALE_SPACE_FILES
+            if name in existing_space
+        ]
+        space_ops += [
+            CommitOperationAdd(
+                path_in_repo=p.relative_to(ROOT / SPACE_DIR).as_posix(), path_or_fileobj=str(p)
+            )
+            for p in space_files
+        ]
+        space_ops.append(
+            CommitOperationAdd(
+                path_in_repo="model.json",
+                path_or_fileobj=json.dumps(export_space_model(), indent=2).encode("utf-8"),
+            )
+        )
+        space_commit = api.create_commit(
             repo_id=args.space_repo,
             repo_type="space",
-            folder_path=str(ROOT / SPACE_DIR),
+            operations=space_ops,
             commit_message=args.message,
-            # The Space used to be a static page; remove the leftover file.
-            delete_patterns=["index.html"],
         )
         print(f"Space updated: {space_commit.commit_url}")
     return 0

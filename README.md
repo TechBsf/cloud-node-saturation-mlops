@@ -1,6 +1,7 @@
 # Cloud Node Saturation MLOps
 
 [![MLOps CI](https://github.com/TechBsf/cloud-node-saturation-mlops/actions/workflows/ci.yml/badge.svg)](https://github.com/TechBsf/cloud-node-saturation-mlops/actions/workflows/ci.yml)
+[![Deploy to Cloud Run](https://github.com/TechBsf/cloud-node-saturation-mlops/actions/workflows/deploy-cloudrun.yml/badge.svg)](https://github.com/TechBsf/cloud-node-saturation-mlops/actions/workflows/deploy-cloudrun.yml)
 [![Python 3.10 | 3.11 | 3.12](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Hugging Face Model](https://img.shields.io/badge/%F0%9F%A4%97%20Model-TechBsf%2Fcloud--node--saturation--mlops-yellow)](https://huggingface.co/TechBsf/cloud-node-saturation-mlops)
@@ -9,6 +10,12 @@
 End-to-end MLOps pipeline for predicting cloud node saturation risk (`saturation_risk_score`) from infrastructure telemetry (CPU utilization, memory utilization, request rate, P99 latency, queue depth, uptime). The project compares a `LinearRegression` baseline against an `XGBRegressor` candidate, applies a model promotion gate (RMSE improvement ≥ 1%), and exposes a real-time inference API via FastAPI.
 
 [Live API](https://node-saturation-api-fp6clzw5ga-od.a.run.app/docs) · [Hugging Face demo](https://huggingface.co/spaces/TechBsf/cloud-node-saturation-mlops-demo) · [Model card](https://huggingface.co/TechBsf/cloud-node-saturation-mlops) · [Dataset](https://huggingface.co/datasets/TechBsf/cloud-node-saturation-telemetry) · [CI status](https://github.com/TechBsf/cloud-node-saturation-mlops/actions)
+
+<p align="center">
+  <a href="https://huggingface.co/spaces/TechBsf/cloud-node-saturation-mlops-demo">
+    <img src="docs/demo.png" width="560" alt="Hugging Face demo: telemetry inputs, predicted saturation risk score and per-feature contributions">
+  </a>
+</p>
 
 Designed for reproducibility, train/serve anti-skew, and cloud-aware deployment (Cloud Run, with SageMaker training alternatives).
 

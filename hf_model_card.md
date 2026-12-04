@@ -84,7 +84,7 @@ from huggingface_hub import hf_hub_download
 
 path = hf_hub_download("TechBsf/cloud-node-saturation-mlops", "model/model.skops")
 print(sio.get_untrusted_types(file=path))  # review these before trusting them
-model = sio.load(path, trusted=sio.get_untrusted_types(file=path))  # scikit-learn==1.5.2
+model = sio.load(path, trusted=sio.get_untrusted_types(file=path))  # scikit-learn==1.7.2
 
 # cpu %, memory %, requests/s, p99 ms, queue depth, uptime hours
 x = np.array([[57.48, 48.94, 200.15, 32.16, 4, 1602]])

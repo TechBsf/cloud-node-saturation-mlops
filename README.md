@@ -1,14 +1,14 @@
 # Cloud Node Saturation MLOps
 
 [![MLOps CI](https://github.com/TechBsf/cloud-node-saturation-mlops/actions/workflows/ci.yml/badge.svg)](https://github.com/TechBsf/cloud-node-saturation-mlops/actions/workflows/ci.yml)
-[![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)](pyproject.toml)
+[![Python 3.10 | 3.11 | 3.12](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Hugging Face Model](https://img.shields.io/badge/%F0%9F%A4%97%20Model-TechBsf%2Fcloud--node--saturation--mlops-yellow)](https://huggingface.co/TechBsf/cloud-node-saturation-mlops)
 [![Hugging Face Space](https://img.shields.io/badge/%F0%9F%A4%97%20Space-demo-orange)](https://huggingface.co/spaces/TechBsf/cloud-node-saturation-mlops-demo)
 
 End-to-end MLOps pipeline for predicting cloud node saturation risk (`saturation_risk_score`) from infrastructure telemetry (CPU utilization, memory utilization, request rate, P99 latency, queue depth, uptime). The project compares a `LinearRegression` baseline against an `XGBRegressor` candidate, applies a model promotion gate (RMSE improvement ≥ 1%), and exposes a real-time inference API via FastAPI.
 
-[Live API](https://node-saturation-api-fp6clzw5ga-od.a.run.app/docs) · [Hugging Face demo](https://huggingface.co/spaces/TechBsf/cloud-node-saturation-mlops-demo) · [Model card](https://huggingface.co/TechBsf/cloud-node-saturation-mlops) · [CI status](https://github.com/TechBsf/cloud-node-saturation-mlops/actions)
+[Live API](https://node-saturation-api-fp6clzw5ga-od.a.run.app/docs) · [Hugging Face demo](https://huggingface.co/spaces/TechBsf/cloud-node-saturation-mlops-demo) · [Model card](https://huggingface.co/TechBsf/cloud-node-saturation-mlops) · [Dataset](https://huggingface.co/datasets/TechBsf/cloud-node-saturation-telemetry) · [CI status](https://github.com/TechBsf/cloud-node-saturation-mlops/actions)
 
 Designed for reproducibility, train/serve anti-skew, and cloud-aware deployment (SageMaker / ECS Fargate / Cloud Run).
 
@@ -18,10 +18,10 @@ Designed for reproducibility, train/serve anti-skew, and cloud-aware deployment 
 
 | Item | Detail |
 |------|--------|
-| **Maturity** | Functional prototype (version 0.1.0), local training validated, unit tests passing, public Cloud Run API |
-| **Dataset** | Synthetic CSV with 1,500 rows (not committed to GitHub; included in the Hugging Face model repository) |
+| **Maturity** | Functional prototype (version 0.2.0), local training validated, unit tests passing, public Cloud Run API |
+| **Dataset** | Synthetic CSV with 1,500 rows, committed in `data/` and published as the [Hugging Face dataset](https://huggingface.co/datasets/TechBsf/cloud-node-saturation-telemetry) |
 | **Selected model** | `LinearRegression` (XGBoost rejected by the gate: RMSE improvement < 1%) |
-| **Model artifacts** | `model/model.joblib` is excluded from Git, published in the Hugging Face model repository, and included in the Cloud Run container |
+| **Model artifacts** | `model/model.joblib` (API) and `model/model.skops` (pickle-free) are excluded from Git, rebuilt by CI and published to the Hugging Face model repository |
 | **Cloud deployment** | FastAPI is deployed publicly on Cloud Run (`europe-west9`, scales to zero, maximum one instance); the GCP deployment is manual |
 | **Known constraints** | AWS ECR/ECS deployment is blocked by an organization SCP; the public GCP demo may incur usage-based charges beyond free quotas |
 | **MLflow tracking** | Optional, local storage by default; no remote server configured |
@@ -105,7 +105,7 @@ flowchart LR
         PR["Push / Pull Request"] --> DEPS["Install pinned\ndependencies"]
         DEPS --> QUALITY["Ruff + mypy\nquality gates"]
         QUALITY --> TRAIN["Train & evaluate\nmodel"]
-        TRAIN --> TEST["Pytest suite\n34 tests"]
+        TRAIN --> TEST["Pytest suite\n36 tests"]
         TEST --> GATE{"All checks\npassed?"}
     end
 
@@ -201,7 +201,7 @@ XGBoost does not improve cross-validation RMSE by at least `1%`, so the
 promotion gate rejects it and deployable artifacts contain
 `LinearRegression`.
 
-The complete pytest suite has 34 passing tests.
+The complete pytest suite has 36 passing tests.
 
 The machine-readable outcome is stored in
 [`model/model_metadata.json`](model/model_metadata.json).
@@ -254,10 +254,10 @@ storage can incur charges beyond the free quotas. See [Cloud Run pricing](https:
 and [Artifact Registry pricing](https://cloud.google.com/artifact-registry/pricing).
 
 Try the trained model in the [public Hugging Face demo](https://huggingface.co/spaces/TechBsf/cloud-node-saturation-mlops-demo).
-Enter the six telemetry values to get a saturation-risk score. This static demo
-reproduces the fitted `LinearRegression` calculation in the browser and does not
-require an account or a running backend. The model files and full FastAPI source
-remain available in the [Hugging Face model repository](https://huggingface.co/TechBsf/cloud-node-saturation-mlops).
+Enter the six telemetry values to get a saturation-risk score, a risk level and
+each feature's contribution. The Gradio app downloads `model/model.skops` from
+the model repository at start-up, so it always serves the published model. The
+model files and full FastAPI source remain available in the [Hugging Face model repository](https://huggingface.co/TechBsf/cloud-node-saturation-mlops).
 
 ---
 
@@ -265,7 +265,8 @@ remain available in the [Hugging Face model repository](https://huggingface.co/T
 
 ```text
 .github/workflows/       CI and gated AWS ECS deployment workflow
-hf_space_static/         Static Hugging Face model demo
+hf_space/                Gradio demo Space (loads the model from the Hub)
+hf_dataset/              Hugging Face dataset card
 hf_model_card.md         Hugging Face model card source (README of the model repo)
 .gcloudignore            Cloud Run source upload exclusions
 src/
@@ -280,7 +281,7 @@ scripts/
   run_train_deploy.py    Built-in SageMaker XGBoost example
 tests/                   Unit, contract, model and API tests
 data/                    Synthetic telemetry dataset
-model/                   Generated model and metadata; model binary is not committed
+model/                   Generated model (.joblib, .skops) and metadata; binaries are not committed
 iam/                     SageMaker role and trust policy examples
 docs/                    Architecture documentation
 Dockerfile               API container
@@ -312,7 +313,7 @@ pip install -e ".[dev]"
 python scripts/train_with_mlflow.py
 ```
 
-This creates `model/model.joblib` and `model/model_metadata.json`.
+This creates `model/model.joblib`, `model/model.skops` and `model/model_metadata.json`.
 
 Optional MLflow server/tracking URI:
 
@@ -372,8 +373,8 @@ by `DEPLOY_ENABLED=true`; credentials use GitHub OIDC with an external
 deployment is blocked by the target account's organization SCP.
 
 The `Sync to Hugging Face` workflow runs after CI succeeds on `main`. It
-downloads the CI model artifact and publishes the model repository (with
-`hf_model_card.md` as its README) and the static demo Space through
+downloads the CI model artifact and publishes the dataset repository, the model
+repository (with `hf_model_card.md` as its README) and the Gradio demo Space through
 `scripts/sync_to_hf.py`. It requires a `HF_TOKEN` repository secret with write
 access and is skipped when the secret is missing. Preview the upload locally
 with `python scripts/sync_to_hf.py --dry-run`.

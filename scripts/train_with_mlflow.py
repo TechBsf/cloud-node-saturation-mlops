@@ -7,6 +7,7 @@ from typing import Any
 
 import joblib
 import numpy as np
+import skops.io as sio
 import xgboost as xgb
 from sklearn.linear_model import LinearRegression
 
@@ -93,10 +94,15 @@ def main() -> None:
     art = Path(model_dir) / "model.joblib"
     joblib.dump(selected_model, art)
 
+    # Safer, pickle-free format for the Hugging Face Hub (loadable with skops.io.load).
+    skops_art = Path(model_dir) / "model.skops"
+    sio.dump(selected_model, skops_art)
+
     root_art = Path("model/model.joblib")
     root_art.parent.mkdir(parents=True, exist_ok=True)
     if art.resolve() != root_art.resolve():
         shutil.copy2(art, root_art)
+        shutil.copy2(skops_art, root_art.with_name("model.skops"))
 
     manifest = {
         "selected_model": selected_model_name,

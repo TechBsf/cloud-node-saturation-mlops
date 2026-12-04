@@ -2,6 +2,8 @@
 license: mit
 library_name: scikit-learn
 pipeline_tag: tabular-regression
+datasets:
+- TechBsf/cloud-node-saturation-telemetry
 tags:
 - regression
 - tabular-regression
@@ -51,7 +53,9 @@ MLOps practice, not production capacity planning or operational decisions.
 ## Model and artifact
 
 - Selected model: `LinearRegression`
-- Artifact: [`model/model.joblib`](https://huggingface.co/TechBsf/cloud-node-saturation-mlops/resolve/main/model/model.joblib)
+- Artifacts: [`model/model.skops`](https://huggingface.co/TechBsf/cloud-node-saturation-mlops/resolve/main/model/model.skops)
+  (recommended, pickle-free) and [`model/model.joblib`](https://huggingface.co/TechBsf/cloud-node-saturation-mlops/resolve/main/model/model.joblib) (used by the API)
+- Training data: [TechBsf/cloud-node-saturation-telemetry](https://huggingface.co/datasets/TechBsf/cloud-node-saturation-telemetry)
 - Framework: scikit-learn
 - Training rows: 1,500 synthetic examples
 - Random seed: 42
@@ -74,12 +78,13 @@ directly. The FastAPI endpoint accepts named fields and validates their bounds.
 ### How to use
 
 ```python
-import joblib
 import numpy as np
+import skops.io as sio
 from huggingface_hub import hf_hub_download
 
-path = hf_hub_download("TechBsf/cloud-node-saturation-mlops", "model/model.joblib")
-model = joblib.load(path)  # requires scikit-learn==1.5.2
+path = hf_hub_download("TechBsf/cloud-node-saturation-mlops", "model/model.skops")
+print(sio.get_untrusted_types(file=path))  # review these before trusting them
+model = sio.load(path, trusted=sio.get_untrusted_types(file=path))  # scikit-learn==1.5.2
 
 # cpu %, memory %, requests/s, p99 ms, queue depth, uptime hours
 x = np.array([[57.48, 48.94, 200.15, 32.16, 4, 1602]])
@@ -87,7 +92,7 @@ score = float(np.clip(model.predict(x)[0], 0.0, 1.0))
 print(f"saturation_risk_score={score:.3f}")
 ```
 
-Only load `joblib` files from sources you trust: unpickling can run code.
+Prefer `model.skops`: loading a `joblib` file unpickles it, which can run code.
 
 ## Selection and evaluation
 
@@ -113,8 +118,8 @@ be interpreted as evidence of real-world performance.
 - Use the [Cloud Run Swagger UI](https://node-saturation-api-fp6clzw5ga-od.a.run.app/docs)
   to send a request to the live FastAPI service.
 - The [Hugging Face Space](https://huggingface.co/spaces/TechBsf/cloud-node-saturation-mlops-demo)
-  runs a browser-side reproduction of the fitted linear calculation; it does
-  not call the Cloud Run API.
+  is a Gradio app that loads `model/model.skops` from this repository and
+  shows each feature's contribution; it does not call the Cloud Run API.
 
 The API also exposes `/metrics` and `/drift`. These demo diagnostics are
 process-local and reset when the Cloud Run instance stops or restarts.

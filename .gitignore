@@ -11,6 +11,7 @@ mlflow.db
 .mypy_cache/
 .ruff_cache/
 model/*.joblib
+model/*.skops
 *.log
 *.err
 build/

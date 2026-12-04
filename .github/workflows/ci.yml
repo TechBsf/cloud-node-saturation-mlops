@@ -12,6 +12,13 @@ permissions:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    env:
+      # Artifact, Docker image and smoke test come from the version the container uses.
+      PRIMARY: ${{ matrix.python-version == '3.10' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -19,7 +26,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: pyproject.toml
 
@@ -38,11 +45,13 @@ jobs:
         run: python scripts/train_with_mlflow.py
 
       - name: Upload deploy artifact
+        if: env.PRIMARY == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: api-model
           path: |
             model/model.joblib
+            model/model.skops
             model/model_metadata.json
           if-no-files-found: error
           retention-days: 7
@@ -51,9 +60,11 @@ jobs:
         run: pytest -v --cov=src --cov=scripts --cov-report=term-missing --cov-report=xml
 
       - name: Build Docker image
+        if: env.PRIMARY == 'true'
         run: docker build -t compute-capacity-mlops:ci .
 
       - name: Smoke test container
+        if: env.PRIMARY == 'true'
         run: |
           cleanup() {
             docker rm -f api-test >/dev/null 2>&1 || true

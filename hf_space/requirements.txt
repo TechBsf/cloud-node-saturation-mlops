@@ -1,0 +1,4 @@
+scikit-learn==1.5.2
+skops==0.11.0
+numpy==2.2.6
+huggingface_hub>=0.26

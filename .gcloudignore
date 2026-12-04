@@ -22,5 +22,6 @@ data/
 docs/
 iam/
 tests/
-hf_space_static/
+hf_space/
+hf_dataset/
 ecs-deploy-policy.json

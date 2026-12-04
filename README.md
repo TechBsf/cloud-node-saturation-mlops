@@ -1,5 +1,11 @@
 # Cloud Node Saturation MLOps
 
+[![MLOps CI](https://github.com/TechBsf/cloud-node-saturation-mlops/actions/workflows/ci.yml/badge.svg)](https://github.com/TechBsf/cloud-node-saturation-mlops/actions/workflows/ci.yml)
+[![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Hugging Face Model](https://img.shields.io/badge/%F0%9F%A4%97%20Model-TechBsf%2Fcloud--node--saturation--mlops-yellow)](https://huggingface.co/TechBsf/cloud-node-saturation-mlops)
+[![Hugging Face Space](https://img.shields.io/badge/%F0%9F%A4%97%20Space-demo-orange)](https://huggingface.co/spaces/TechBsf/cloud-node-saturation-mlops-demo)
+
 End-to-end MLOps pipeline for predicting cloud node saturation risk (`saturation_risk_score`) from infrastructure telemetry (CPU utilization, memory utilization, request rate, P99 latency, queue depth, uptime). The project compares a `LinearRegression` baseline against an `XGBRegressor` candidate, applies a model promotion gate (RMSE improvement ≥ 1%), and exposes a real-time inference API via FastAPI.
 
 [Live API](https://node-saturation-api-fp6clzw5ga-od.a.run.app/docs) · [Hugging Face demo](https://huggingface.co/spaces/TechBsf/cloud-node-saturation-mlops-demo) · [Model card](https://huggingface.co/TechBsf/cloud-node-saturation-mlops) · [CI status](https://github.com/TechBsf/cloud-node-saturation-mlops/actions)
@@ -99,7 +105,7 @@ flowchart LR
         PR["Push / Pull Request"] --> DEPS["Install pinned\ndependencies"]
         DEPS --> QUALITY["Ruff + mypy\nquality gates"]
         QUALITY --> TRAIN["Train & evaluate\nmodel"]
-        TRAIN --> TEST["Pytest suite\n29 tests"]
+        TRAIN --> TEST["Pytest suite\n34 tests"]
         TEST --> GATE{"All checks\npassed?"}
     end
 
@@ -195,7 +201,7 @@ XGBoost does not improve cross-validation RMSE by at least `1%`, so the
 promotion gate rejects it and deployable artifacts contain
 `LinearRegression`.
 
-The complete pytest suite has 29 passing tests.
+The complete pytest suite has 34 passing tests.
 
 The machine-readable outcome is stored in
 [`model/model_metadata.json`](model/model_metadata.json).
@@ -260,7 +266,7 @@ remain available in the [Hugging Face model repository](https://huggingface.co/T
 ```text
 .github/workflows/       CI and gated AWS ECS deployment workflow
 hf_space_static/         Static Hugging Face model demo
-hf_model_card.md         Hugging Face model card source
+hf_model_card.md         Hugging Face model card source (README of the model repo)
 .gcloudignore            Cloud Run source upload exclusions
 src/
   data/                  CSV loading, validation and deterministic splits
@@ -364,6 +370,13 @@ The AWS ECS workflow is triggered after CI on `main` or manually. It is guarded
 by `DEPLOY_ENABLED=true`; credentials use GitHub OIDC with an external
 `DEPLOY_ROLE_ARN`. The repository variable is currently `false`, and AWS
 deployment is blocked by the target account's organization SCP.
+
+The `Sync to Hugging Face` workflow runs after CI succeeds on `main`. It
+downloads the CI model artifact and publishes the model repository (with
+`hf_model_card.md` as its README) and the static demo Space through
+`scripts/sync_to_hf.py`. It requires a `HF_TOKEN` repository secret with write
+access and is skipped when the secret is missing. Preview the upload locally
+with `python scripts/sync_to_hf.py --dry-run`.
 
 The live Google Cloud Run service was deployed manually with
 `gcloud run deploy --source .`; pushing to GitHub does not redeploy it.

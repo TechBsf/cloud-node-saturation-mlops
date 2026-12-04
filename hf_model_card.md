@@ -1,11 +1,38 @@
 ---
 license: mit
 library_name: scikit-learn
+pipeline_tag: tabular-regression
 tags:
 - regression
+- tabular-regression
 - mlops
 - cloud-infrastructure
 - fastapi
+- synthetic-data
+metrics:
+- rmse
+- mae
+- r_squared
+model-index:
+- name: cloud-node-saturation-mlops
+  results:
+  - task:
+      type: tabular-regression
+      name: Tabular Regression
+    dataset:
+      type: synthetic
+      name: Synthetic cloud node telemetry (compute_capacity.csv)
+      split: test
+    metrics:
+    - type: rmse
+      value: 0.0304
+      name: Test RMSE
+    - type: mae
+      value: 0.0236
+      name: Test MAE
+    - type: r_squared
+      value: 0.8737
+      name: Test R²
 ---
 
 # Cloud Node Saturation Risk Model
@@ -43,6 +70,24 @@ MLOps practice, not production capacity planning or operational decisions.
 
 Supply features in the order shown above when using the serialized estimator
 directly. The FastAPI endpoint accepts named fields and validates their bounds.
+
+### How to use
+
+```python
+import joblib
+import numpy as np
+from huggingface_hub import hf_hub_download
+
+path = hf_hub_download("TechBsf/cloud-node-saturation-mlops", "model/model.joblib")
+model = joblib.load(path)  # requires scikit-learn==1.5.2
+
+# cpu %, memory %, requests/s, p99 ms, queue depth, uptime hours
+x = np.array([[57.48, 48.94, 200.15, 32.16, 4, 1602]])
+score = float(np.clip(model.predict(x)[0], 0.0, 1.0))
+print(f"saturation_risk_score={score:.3f}")
+```
+
+Only load `joblib` files from sources you trust: unpickling can run code.
 
 ## Selection and evaluation
 

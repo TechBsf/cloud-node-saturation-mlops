@@ -1,4 +1,4 @@
-.PHONY: install dev-install lint typecheck test train api
+.PHONY: install dev-install lint typecheck test train api hf-sync-dry-run
 
 install:
 	python -m pip install --upgrade pip
@@ -22,3 +22,6 @@ train:
 
 api:
 	uvicorn scripts.app:app --host 0.0.0.0 --port 8000
+
+hf-sync-dry-run:
+	python scripts/sync_to_hf.py --dry-run

@@ -48,7 +48,7 @@ jobs:
           retention-days: 7
 
       - name: Run pytest suite
-        run: pytest -v
+        run: pytest -v --cov=src --cov=scripts --cov-report=term-missing --cov-report=xml
 
       - name: Build Docker image
         run: docker build -t compute-capacity-mlops:ci .

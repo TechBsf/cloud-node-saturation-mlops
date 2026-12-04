@@ -3,6 +3,7 @@ import logging
 import math
 import os
 import time
+from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -52,7 +53,9 @@ async def lifespan(app: FastAPI):
         "latency_total_seconds": 0.0,
         "last_prediction_score": None,
     }
-    app.state.drift_samples = {feature: [] for feature in FEATURES}
+    app.state.drift_samples = {
+        feature: deque(maxlen=DRIFT_MAX_SAMPLES) for feature in FEATURES
+    }
     app.state.reference_statistics = {}
     manifest_path = Path(MODEL_PATH).with_name("model_metadata.json")
     if manifest_path.exists():
@@ -135,7 +138,7 @@ def drift() -> dict[str, object]:
             continue
         results.append(calculate_feature_drift(
             feature,
-            app.state.drift_samples[feature],
+            list(app.state.drift_samples[feature]),
             float(reference["mean"]),
             float(reference["std"]),
             DRIFT_THRESHOLD,
@@ -178,10 +181,7 @@ def predict(data: ComputeNodeTelemetry | TelemetryVector) -> dict[str, float]:
 
     # N'enregistrer les échantillons de drift qu'après une prédiction réussie.
     for feature, value in zip(FEATURES, live_values, strict=True):
-        samples = app.state.drift_samples[feature]
-        samples.append(float(value))
-        if len(samples) > DRIFT_MAX_SAMPLES:
-            samples.pop(0)
+        app.state.drift_samples[feature].append(float(value))  # deque drops oldest
     app.state.metrics["prediction_count"] += 1
     app.state.metrics["latency_total_seconds"] += time.perf_counter() - started_at
     app.state.metrics["last_prediction_score"] = score

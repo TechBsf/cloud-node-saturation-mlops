@@ -1,0 +1,107 @@
+name: CD - Deploy to Cloud Run
+
+# Deploys the API after CI succeeds on main, using the model artifact CI produced.
+# Authentication uses Workload Identity Federation (no stored key). Requires the
+# repository variables GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_DEPLOY_SERVICE_ACCOUNT;
+# the job is skipped while they are unset.
+
+on:
+  workflow_run:
+    workflows: ["MLOps CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+
+concurrency:
+  group: deploy-cloud-run
+  cancel-in-progress: false
+
+env:
+  PROJECT_ID: mlops-515822
+  REGION: europe-west9
+  SERVICE: node-saturation-api
+  IMAGE: europe-west9-docker.pkg.dev/mlops-515822/cloud-run-source-deploy/node-saturation-api
+
+jobs:
+  deploy:
+    if: >-
+      vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    environment:
+      name: cloud-run
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Checkout the commit that passed CI
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Download model artifact from CI
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: api-model
+          path: model
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Train model (manual runs only)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python -m pip install .
+          python scripts/train_with_mlflow.py
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push image
+        env:
+          TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build -t "${IMAGE}:${TAG}" .
+          docker push "${IMAGE}:${TAG}"
+
+      - name: Deploy to Cloud Run
+        id: deploy
+        env:
+          TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          gcloud run deploy "${SERVICE}" \
+            --project "${PROJECT_ID}" \
+            --region "${REGION}" \
+            --image "${IMAGE}:${TAG}" \
+            --min-instances 0 \
+            --max-instances 1 \
+            --quiet
+          url=$(gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
+            --region "${REGION}" --format 'value(status.url)')
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test the deployed API
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "${URL}/ready" >/dev/null; then break; fi
+            sleep 3
+          done
+          curl -fsS "${URL}/ready"
+          curl -fsS -H 'Content-Type: application/json' \
+            -d '{"cpu_utilization_pct":57.48,"memory_utilization_pct":48.94,"request_rate_rps":200.15,"p99_latency_ms":32.16,"queue_depth":4,"uptime_hours":1602}' \
+            "${URL}/predict"
+          echo "Deployed ${URL}" >> "$GITHUB_STEP_SUMMARY"

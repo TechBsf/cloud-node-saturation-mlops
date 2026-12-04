@@ -27,13 +27,13 @@ model-index:
       split: test
     metrics:
     - type: rmse
-      value: 0.0304
+      value: 0.0285
       name: Test RMSE
     - type: mae
-      value: 0.0236
+      value: 0.0222
       name: Test MAE
     - type: r_squared
-      value: 0.8737
+      value: 0.8898
       name: Test R²
 ---
 
@@ -101,14 +101,14 @@ improves on the linear baseline by at least 1%. It did not meet that gate:
 
 | Model | Mean five-fold CV RMSE | Decision |
 |---|---:|---|
-| LinearRegression | 0.029277 | Selected |
-| XGBRegressor | 0.030894 | Rejected |
+| LinearRegression | 0.028475 | Selected |
+| XGBRegressor | 0.030329 | Rejected |
 
 Held-out test metrics for the selected model:
 
 | RMSE | MAE | R² |
 |---:|---:|---:|
-| 0.0304 | 0.0236 | 0.8737 |
+| 0.0285 | 0.0222 | 0.8898 |
 
 These metrics describe performance on the synthetic test split and should not
 be interpreted as evidence of real-world performance.
@@ -129,7 +129,7 @@ process-local and reset when the Cloud Run instance stops or restarts.
 
 - Training and evaluation data are synthetic.
 - The score is clipped to `[0, 1]` and is not probability-calibrated.
-- The Cloud Run deployment is manual, scales to zero, and may incur usage or
+- The Cloud Run API scales to zero and may incur usage or
   artifact-storage charges beyond Google Cloud free quotas.
 - Monitoring is demonstrative; there is no durable metric store or alerting.
 

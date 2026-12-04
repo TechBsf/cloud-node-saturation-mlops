@@ -1,4 +1,4 @@
-.PHONY: install dev-install lint typecheck test train api hf-sync-dry-run
+.PHONY: install dev-install lint typecheck test train api hf-sync-dry-run data
 
 install:
 	python -m pip install --upgrade pip
@@ -16,6 +16,9 @@ typecheck:
 
 test:
 	pytest -v
+
+data:
+	python scripts/generate_data.py
 
 train:
 	python scripts/train_with_mlflow.py

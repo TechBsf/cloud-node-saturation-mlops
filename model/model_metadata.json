@@ -1,7 +1,7 @@
 {
   "selected_model": "LinearRegression",
   "model_type": "LinearRegression",
-  "dataset_sha256": "c1e4997a49e435051072e09de8b71bb1b1c4a960080f79ed63d9be795219706d",
+  "dataset_sha256": "6afe4212a98dc75ff492e0ccf63b8db0e3b1ac3cae23c67c72141e1a2f1ca967",
   "row_count": 1500,
   "features": [
     "cpu_utilization_pct",
@@ -18,24 +18,24 @@
       "std": 17.86063923672905
     },
     "memory_utilization_pct": {
-      "mean": 57.491146666666666,
-      "std": 16.188358969618932
+      "mean": 56.99492,
+      "std": 16.194428675947794
     },
     "request_rate_rps": {
-      "mean": 172.53322666666665,
-      "std": 170.7361613530782
+      "mean": 181.06078666666667,
+      "std": 184.40226048821438
     },
     "p99_latency_ms": {
-      "mean": 51.13236666666667,
-      "std": 27.302063010487714
+      "mean": 55.48767333333334,
+      "std": 13.552518795304694
     },
     "queue_depth": {
-      "mean": 2.152,
-      "std": 2.1190932898090975
+      "mean": 2.0973333333333333,
+      "std": 1.550095078392589
     },
     "uptime_hours": {
-      "mean": 1096.8346666666666,
-      "std": 626.7807831277916
+      "mean": 1081.586,
+      "std": 629.0781855326162
     }
   },
   "random_state": 42,
@@ -47,12 +47,12 @@
   "model_gate": {
     "approved": false,
     "minimum_rmse_reduction": 0.01,
-    "candidate_cv_rmse": 0.03089434190846176,
-    "baseline_cv_rmse": 0.02927702869970762
+    "candidate_cv_rmse": 0.030329184545896105,
+    "baseline_cv_rmse": 0.02847496236182067
   },
   "test_metrics": {
-    "rmse": 0.03043747050772604,
-    "mae": 0.0235655049748818,
-    "r2": 0.8736606111112484
+    "rmse": 0.028451060713454206,
+    "mae": 0.02216570637684999,
+    "r2": 0.889786605775612
   }
 }

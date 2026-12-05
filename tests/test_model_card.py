@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.sync_to_hf import model_files
+from scripts.sync_to_hf import model_files, stale_model_files
 from src.schema import FEATURES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,9 +35,13 @@ def test_card_names_selected_model_and_features():
         assert f"`{feature}`" in CARD
 
 
-def test_sync_never_uploads_secrets_or_local_state():
+def test_sync_uploads_only_the_model_allowlist():
     files = model_files()
     assert "src/schema.py" in files
-    assert not any(
-        name == ".env" or name.startswith((".git/", ".venv/", "mlruns/")) for name in files
-    )
+    assert all(name in {"LICENSE", "src/schema.py"} or name.startswith("model/") for name in files)
+    assert not any(name.startswith((".github/", "iam/", "scripts/", "data/")) for name in files)
+
+
+def test_sync_deletes_files_no_longer_published():
+    existing = {"README.md", ".gitattributes", "model/model.skops", ".github/workflows/deploy.yml"}
+    assert stale_model_files(existing, ["model/model.skops"]) == [".github/workflows/deploy.yml"]

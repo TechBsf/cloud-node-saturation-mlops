@@ -4,7 +4,7 @@
     {
       "Effect": "Allow",
       "Action": "iam:PassRole",
-      "Resource": "arn:aws:iam::660178693695:role/SageMakerComputeCapacityExecutionRole"
+      "Resource": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/SageMakerComputeCapacityExecutionRole"
     }
   ]
 }

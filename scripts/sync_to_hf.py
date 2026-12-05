@@ -1,8 +1,9 @@
 """Publish the model repository and the static demo Space to the Hugging Face Hub.
 
 The GitHub repository stays the source of truth:
-- the model repo receives the source tree, the dataset, the trained artifact and
-  ``hf_model_card.md`` as its ``README.md``;
+- the model repo receives only the model card (``hf_model_card.md`` as ``README.md``),
+  the trained artifacts, the feature contract and the license; any other file already
+  on the Hub (old source tree, workflows...) is deleted;
 - the dataset repo receives ``data/compute_capacity.csv`` and ``hf_dataset/README.md``;
 - the Space receives ``hf_space/`` plus ``model.json``, the linear model's parameters
   exported from ``model/model.joblib`` (a static page needs no compute quota).
@@ -15,7 +16,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import json
 import os
 import sys
@@ -30,8 +30,6 @@ DATASET_FILES = {
     "README.md": "hf_dataset/README.md",
     "compute_capacity.csv": "data/compute_capacity.csv",
 }
-# Paths that used to exist in the model repo and must be removed from it.
-STALE_MODEL_PATHS = ["hf_space_static/", ".gitignore"]
 STALE_SPACE_FILES = ["app.py", "requirements.txt"]
 REQUIRED_MODEL_FILES = (
     "model/model.joblib",
@@ -40,44 +38,27 @@ REQUIRED_MODEL_FILES = (
     "hf_model_card.md",
 )
 
-# Files that never belong on the Hub (local state, secrets, build output).
-MODEL_IGNORE = [
-    ".git/*",
-    ".venv/*",
-    "venv/*",
-    "mlruns/*",
-    "mlartifacts/*",
-    "**/__pycache__/*",
-    "*.pyc",
-    ".pytest_cache/*",
-    ".mypy_cache/*",
-    ".ruff_cache/*",
-    ".coverage",
-    "coverage.xml",
-    "htmlcov/*",
-    "*.egg-info/*",
-    "build/*",
-    "dist/*",
-    ".env",
-    ".gitignore",  # the Hub applies it on upload and would drop model/*.joblib|skops
-    "README.md",  # replaced by hf_model_card.md
-    "hf_model_card.md",
-]
-
-
-def _is_ignored(relative: str) -> bool:
-    return any(fnmatch.fnmatch(relative, pattern) for pattern in MODEL_IGNORE)
+# Allowlist: the model repo is a model card + artifacts, not a copy of the source tree.
+# (.gitignore must never be uploaded: the Hub would apply it and drop model/*.joblib|skops.)
+MODEL_FILES = (
+    "LICENSE",
+    "src/schema.py",  # feature order and bounds expected by the model
+    "model/model.joblib",
+    "model/model.skops",
+    "model/model_metadata.json",
+)
+# Files managed on the Hub side that the sync must not delete.
+KEEP_ON_HUB = {"README.md", ".gitattributes"}
 
 
 def model_files() -> list[str]:
     """Files the model repo receives, relative to the repository root."""
-    files = []
-    for path in ROOT.rglob("*"):
-        if path.is_file():
-            relative = path.relative_to(ROOT).as_posix()
-            if not _is_ignored(relative):
-                files.append(relative)
-    return sorted(files)
+    return [name for name in MODEL_FILES if (ROOT / name).is_file()]
+
+
+def stale_model_files(existing: set[str], files: list[str]) -> list[str]:
+    """Files on the Hub that are no longer published and must be deleted."""
+    return sorted(existing - set(files) - KEEP_ON_HUB)
 
 
 def export_space_model() -> dict[str, object]:
@@ -155,9 +136,7 @@ def main() -> int:
 
     existing = set(api.list_repo_files(args.model_repo, repo_type="model"))
     operations: list[CommitOperationAdd | CommitOperationDelete] = [
-        CommitOperationDelete(path_in_repo=path)
-        for path in STALE_MODEL_PATHS
-        if any(name.startswith(path) for name in existing)
+        CommitOperationDelete(path_in_repo=path) for path in stale_model_files(existing, files)
     ]
     operations.append(
         CommitOperationAdd(path_in_repo="README.md", path_or_fileobj=str(ROOT / "hf_model_card.md"))

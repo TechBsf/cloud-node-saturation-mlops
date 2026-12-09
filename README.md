@@ -23,7 +23,7 @@ Designed for reproducibility, train/serve anti-skew, and cloud-aware deployment 
 
 | | |
 |---|---|
-| **Result** | A full train → gate → serve → deploy loop that runs on every push: test RMSE **0.0285**, R² **0.89**; the promotion gate rejects XGBoost because it does not beat the linear baseline by ≥ 1 % in 5-fold CV. **41 tests**, Ruff and mypy in CI, keyless deployment to a [public Cloud Run API](https://node-saturation-api-fp6clzw5ga-od.a.run.app/docs). |
+| **Result** | A full train → gate → serve → deploy loop that runs on every push to `main`: test RMSE **0.0285**, R² **0.89**; the promotion gate rejects XGBoost because it does not beat the linear baseline by ≥ 1 % in 5-fold CV. **41 tests**, Ruff and mypy in CI, keyless deployment to a [public Cloud Run API](https://node-saturation-api-fp6clzw5ga-od.a.run.app/docs). |
 | **Try it** | `pip install -e ".[dev]"` · `python scripts/train_with_mlflow.py` · `uvicorn scripts.app:app --port 8000`, then open `http://localhost:8000/docs` |
 | **Stack** | Python, scikit-learn, XGBoost, MLflow, FastAPI, Pydantic, Docker, GitHub Actions, GCP Cloud Run + Artifact Registry (Workload Identity Federation), Hugging Face Hub, SageMaker scripts |
 

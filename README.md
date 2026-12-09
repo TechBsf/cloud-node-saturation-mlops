@@ -19,6 +19,20 @@ End-to-end MLOps pipeline for predicting cloud node saturation risk (`saturation
 
 Designed for reproducibility, train/serve anti-skew, and cloud-aware deployment (Cloud Run, with SageMaker training alternatives).
 
+## At a glance
+
+| | |
+|---|---|
+| **Result** | A full train → gate → serve → deploy loop that runs on every push to `main`: test RMSE **0.0285**, R² **0.89**; the promotion gate rejects XGBoost because it does not beat the linear baseline by ≥ 1 % in 5-fold CV. **41 tests**, Ruff and mypy in CI, keyless deployment to a [public Cloud Run API](https://node-saturation-api-fp6clzw5ga-od.a.run.app/docs). |
+| **Try it** | `pip install -e ".[dev]"` · `python scripts/train_with_mlflow.py` · `uvicorn scripts.app:app --port 8000`, then open `http://localhost:8000/docs` |
+| **Stack** | Python, scikit-learn, XGBoost, MLflow, FastAPI, Pydantic, Docker, GitHub Actions, GCP Cloud Run + Artifact Registry (Workload Identity Federation), Hugging Face Hub, SageMaker scripts |
+
+**What it shows**
+
+- **Production habits on a small model**: a data contract shared by training and serving, data validation, a dataset hash and metrics in the model manifest.
+- **Gated releases**: a candidate model replaces the current one only if it measurably improves it, and the gate is tested.
+- **Delivery**: CI retrains, tests, builds and smoke-tests the container, then deploys to Cloud Run without a stored cloud key and publishes the model, dataset and demo to Hugging Face.
+
 ---
 
 ## Project Scope & Status
